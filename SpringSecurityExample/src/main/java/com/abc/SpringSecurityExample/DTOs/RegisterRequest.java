@@ -1,4 +1,4 @@
-package com.abc.SpringSecurityExample.DTOs.securityDtos;
+package com.abc.SpringSecurityExample.DTOs;
 
 public record RegisterRequest(
         String username,

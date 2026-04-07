@@ -2,9 +2,9 @@
 package com.abc.SpringSecurityExample.RestController;
 
 
-import com.abc.SpringSecurityExample.DTOs.securityDtos.JwtResponse;
-import com.abc.SpringSecurityExample.DTOs.securityDtos.LoginRequest;
-import com.abc.SpringSecurityExample.DTOs.securityDtos.RegisterRequest;
+import com.abc.SpringSecurityExample.DTOs.JwtResponse;
+import com.abc.SpringSecurityExample.DTOs.LoginRequest;
+import com.abc.SpringSecurityExample.DTOs.RegisterRequest;
 import com.abc.SpringSecurityExample.service.AuthService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

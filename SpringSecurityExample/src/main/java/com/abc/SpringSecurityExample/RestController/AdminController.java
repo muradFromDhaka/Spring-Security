@@ -1,8 +1,8 @@
 package com.abc.SpringSecurityExample.RestController;
 
-import com.abc.SpringSecurityExample.DTOs.securityDtos.AdminStatistics;
-import com.abc.SpringSecurityExample.DTOs.securityDtos.RoleCreateRequest;
-import com.abc.SpringSecurityExample.DTOs.securityDtos.RoleUpdateRequest;
+
+import com.abc.SpringSecurityExample.DTOs.RoleCreateRequest;
+import com.abc.SpringSecurityExample.DTOs.RoleUpdateRequest;
 import com.abc.SpringSecurityExample.entity.Role;
 import com.abc.SpringSecurityExample.entity.User;
 import com.abc.SpringSecurityExample.repository.RoleRepository;

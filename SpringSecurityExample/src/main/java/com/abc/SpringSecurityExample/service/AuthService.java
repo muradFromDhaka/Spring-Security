@@ -1,9 +1,9 @@
 package com.abc.SpringSecurityExample.service;
 
 
-import com.abc.SpringSecurityExample.DTOs.securityDtos.JwtResponse;
-import com.abc.SpringSecurityExample.DTOs.securityDtos.LoginRequest;
-import com.abc.SpringSecurityExample.DTOs.securityDtos.RegisterRequest;
+import com.abc.SpringSecurityExample.DTOs.JwtResponse;
+import com.abc.SpringSecurityExample.DTOs.LoginRequest;
+import com.abc.SpringSecurityExample.DTOs.RegisterRequest;
 import com.abc.SpringSecurityExample.entity.Role;
 import com.abc.SpringSecurityExample.entity.User;
 import com.abc.SpringSecurityExample.repository.RoleRepository;
@@ -33,24 +33,18 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
 
     public JwtResponse login(LoginRequest loginRequest) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        loginRequest.username(),
-                        loginRequest.password()
-                )
+        Authentication auth = new UsernamePasswordAuthenticationToken(
+                loginRequest.username(),
+                loginRequest.password()
         );
+       Authentication authentication = authenticationManager.authenticate(auth);
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
-
 
         User user = userRepository.findByUserName(loginRequest.username())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         String jwt = jwtUtil.generateTokenFromUsername(user);
-
-//        Collection<String> roles = authentication.getAuthorities().stream()
-//                .map(GrantedAuthority::getAuthority)
-//                .collect(Collectors.toList());
 
         return new JwtResponse(
                 jwt,

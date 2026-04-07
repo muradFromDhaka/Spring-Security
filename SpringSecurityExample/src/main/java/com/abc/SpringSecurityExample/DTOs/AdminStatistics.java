@@ -1,4 +1,4 @@
-package com.abc.SpringSecurityExample.DTOs.securityDtos;
+package com.abc.SpringSecurityExample.DTOs;
 
 
 import com.abc.SpringSecurityExample.entity.Role;

@@ -6,13 +6,12 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.OffsetDateTime;
 import java.util.Set;
 
 @Entity
-@EntityListeners(AuditingEntityListener.class)
+//@EntityListeners(AuditingEntityListener.class)
 @Getter
 @Setter
 public class User {
@@ -29,7 +28,6 @@ public class User {
 
     @Column
     private String password;
-
     @Column(nullable = false, unique = true)
     private String email;
 
@@ -54,11 +52,11 @@ public class User {
     )
     private Set<Role> roles;
 
-    @CreatedDate
+//    @CreatedDate
     @Column(nullable = false, updatable = false)
     private OffsetDateTime dateCreated;
 
-    @LastModifiedDate
+//    @LastModifiedDate
     @Column(nullable = false)
     private OffsetDateTime lastUpdated;
 
@@ -82,6 +80,7 @@ public class User {
     }
 
     // Remove @PrePersist and @PreUpdate since you're using @EnableJpaAuditing
+
     @PrePersist
     void createdAt() {
         this.dateCreated = this.lastUpdated = OffsetDateTime.now();

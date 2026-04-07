@@ -1,15 +1,18 @@
 package com.abc.SpringSecurityExample.RestController;
 
 
-import com.abc.SpringSecurityExample.DTOs.securityDtos.StatusUpdateRequest;
-import com.abc.SpringSecurityExample.DTOs.securityDtos.UserUpdateRequest;
+
+import com.abc.SpringSecurityExample.DTOs.StatusUpdateRequest;
+import com.abc.SpringSecurityExample.DTOs.UserDTO;
+import com.abc.SpringSecurityExample.DTOs.UserUpdateRequest;
 import com.abc.SpringSecurityExample.entity.User;
 import com.abc.SpringSecurityExample.repository.UserRepository;
 import com.abc.SpringSecurityExample.service.UserService;
 import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,14 +21,10 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/users")
 @CrossOrigin(origins = "*", maxAge = 3600)
+@RequiredArgsConstructor
 public class UserController {
 
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private UserService userService;
-
+    private final UserService userService;
 
     @PostConstruct
     public void initRoleAndUser() {
@@ -35,18 +34,17 @@ public class UserController {
     // GET ALL USERS - Only accessible by ADMIN
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<User>> getAllUsers() {
-        List<User> users = userRepository.findAll();
+    public ResponseEntity<List<UserDTO>> getAllUsers(){
+        List<UserDTO> users = userService.findAll();
         return ResponseEntity.ok(users);
-    }
+    };
 
     // GET USER BY USERNAME - Accessible by ADMIN or the user themselves
     @GetMapping("/{username}")
     @PreAuthorize("hasRole('ADMIN') or #username == authentication.principal.username")
-    public ResponseEntity<User> getUserByUsername(@PathVariable String username) {
-        Optional<User> user = userRepository.findByUserName(username);
-        return user.map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<UserDTO> getUserByUsername(@PathVariable String username) {
+        UserDTO userDto = userService.findById(username);
+        return ResponseEntity.ok(userDto);
     }
 
     // UPDATE USER - Accessible by ADMIN or the user themselves
@@ -56,37 +54,21 @@ public class UserController {
             @PathVariable String username,
             @RequestBody UserUpdateRequest updateRequest) {
 
-        Optional<User> existingUser = userRepository.findByUserName(username);
-        if (existingUser.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
+     User user = userService.updateUser(username, updateRequest);
 
-        User user = existingUser.get();
-
-        // Only allow updating specific fields
-        if (updateRequest.firstName() != null) {
-            user.setUserFirstName(updateRequest.firstName());
-        }
-        if (updateRequest.lastName() != null) {
-            user.setUserLastName(updateRequest.lastName());
-        }
-        if (updateRequest.email() != null) {
-            user.setEmail(updateRequest.email());
-        }
-
-        User updatedUser = userRepository.save(user);
-        return ResponseEntity.ok(updatedUser);
+     return ResponseEntity.ok(user);
     }
 
     // DELETE USER - Only accessible by ADMIN
     @DeleteMapping("/{username}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> deleteUser(@PathVariable String username) {
-        if (!userRepository.existsById(username)) {
-            return ResponseEntity.notFound().build();
+    @PreAuthorize("hasRole('ADMIN') or #username == authentication.principal.username")
+    public ResponseEntity<Void> deleteUser(@PathVariable String username) {
+        try {
+            userService.deleteById(username);
+            return ResponseEntity.noContent().build(); // 204 No Content
+        } catch (UsernameNotFoundException e) {
+            return ResponseEntity.notFound().build(); // 404 Not Found
         }
-        userRepository.deleteById(username);
-        return ResponseEntity.ok("User deleted successfully");
     }
 
     // ENABLE/DISABLE USER - Only accessible by ADMIN
@@ -96,16 +78,8 @@ public class UserController {
             @PathVariable String username,
             @RequestBody StatusUpdateRequest statusRequest) {
 
-        Optional<User> existingUser = userRepository.findByUserName(username);
-        if (existingUser.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        User user = existingUser.get();
-        user.setEnabled(statusRequest.enabled());
-
-        User updatedUser = userRepository.save(user);
-        return ResponseEntity.ok(updatedUser);
+          User userStatus = userService.updateUserStatus(username, statusRequest);
+         return ResponseEntity.ok(userStatus);
     }
 }
 

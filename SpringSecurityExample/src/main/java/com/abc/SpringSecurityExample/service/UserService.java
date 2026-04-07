@@ -1,7 +1,10 @@
 package com.abc.SpringSecurityExample.service;
 
 
+import com.abc.SpringSecurityExample.DTOs.StatusUpdateRequest;
 import com.abc.SpringSecurityExample.DTOs.UserDTO;
+import com.abc.SpringSecurityExample.DTOs.UserUpdateRequest;
+import com.abc.SpringSecurityExample.Mapper.UserMapper;
 import com.abc.SpringSecurityExample.Util.NotFoundException;
 import com.abc.SpringSecurityExample.entity.Role;
 import com.abc.SpringSecurityExample.entity.User;
@@ -15,6 +18,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -35,6 +40,8 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
+    @Autowired
+    private UserMapper  userMapper;
 
     @Autowired
     PasswordEncoder passwordEncoder;
@@ -42,37 +49,30 @@ public class UserService {
     public UserService(final UserRepository userRepository, final RoleRepository roleRepository) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
+
     }
 
 
     public void initRoleAndUser() {
 
         Role adminRole = new Role();
-        adminRole.setRoleName("ROLE_ADMIN".toString());
+        adminRole.setRoleName("ROLE_ADMIN");
         adminRole.setRoleDescription("Admin role");
-        adminRole.setDateCreated(OffsetDateTime.now());
-        adminRole.setLastUpdated(OffsetDateTime.now());
         roleRepository.save(adminRole);
 
         Role userRole = new Role();
-        userRole.setRoleName("ROLE_USER".toString());
+        userRole.setRoleName("ROLE_USER");
         userRole.setRoleDescription("Default role for newly created record");
-        userRole.setDateCreated(OffsetDateTime.now());
-        userRole.setLastUpdated(OffsetDateTime.now());
         roleRepository.save(userRole);
 
         Role vendorRole = new Role();
-        vendorRole.setRoleName("ROLE_VENDOR".toString());
-        vendorRole.setRoleDescription("Default role for newly created record");
-        vendorRole.setDateCreated(OffsetDateTime.now());
-        vendorRole.setLastUpdated(OffsetDateTime.now());
+        vendorRole.setRoleName("ROLE_VENDOR");
+        vendorRole.setRoleDescription("vendor role");
         roleRepository.save(vendorRole);
 
         Role roleMODERATOR = new Role();
         roleMODERATOR.setRoleName("ROLE_MODERATOR");
-        roleMODERATOR.setRoleDescription("Default role for newly ROLE_MODERATOR record");
-        roleMODERATOR.setDateCreated(OffsetDateTime.now());
-        roleMODERATOR.setLastUpdated(OffsetDateTime.now());
+        roleMODERATOR.setRoleDescription("moderator role");
         roleRepository.save(roleMODERATOR);
 
 
@@ -82,8 +82,7 @@ public class UserService {
         adminUser.setUserFirstName("murad");
         adminUser.setUserLastName("murad");
         adminUser.setEmail("murad@gmail.com");
-        adminUser.setDateCreated(OffsetDateTime.now());
-        adminUser.setLastUpdated(OffsetDateTime.now());
+
 
         Set<Role> adminRoles = new HashSet<>();
         adminRoles.add(adminRole);
@@ -98,66 +97,57 @@ public class UserService {
     public List<UserDTO> findAll() {
         final List<User> users = userRepository.findAll(Sort.by("userName"));
         return users.stream()
-                .map((user01) -> mapToDTO(user01, new UserDTO()))
+                .map((user01) -> userMapper.mapToDTO(user01, new UserDTO()))
                 .toList();
     }
 
-    public UserDTO get(final String userName) {
+    public UserDTO findById(final String userName) {
         return userRepository.findById(userName)
-                .map(user01 -> mapToDTO(user01, new UserDTO()))
+                .map(user01 -> userMapper.mapToDTO(user01, new UserDTO()))
                 .orElseThrow(NotFoundException::new);
     }
 
     public String create(final UserDTO userDTO) {
         final User user = new User();
-        mapToEntity(userDTO, user);
+        userMapper.mapToEntity(userDTO, user);
         user.setUserName(userDTO.getUserName());
         return userRepository.save(user).getUserName();
     }
 
-    public void update(final String userName, final UserDTO userDTO) {
-        final User user = userRepository.findById(userName)
-                .orElseThrow(NotFoundException::new);
-        mapToEntity(userDTO, user);
-        userRepository.save(user);
-    }
 
-    public void delete(final String userName) {
-        userRepository.deleteById(userName);
-    }
+    public User updateUser(String username, UserUpdateRequest updateRequest) {
+        User existingUser = userRepository.findByUserName(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-    private UserDTO mapToDTO(final User user, final UserDTO userDTO) {
-        userDTO.setUserName(user.getUserName());
-        userDTO.setUserFirstName(user.getUserFirstName());
-        userDTO.setUserLastName(user.getUserLastName());
-        userDTO.setPassword(user.getPassword());
-        userDTO.setEmail(user.getEmail());
-        userDTO.setEnabled(user.getEnabled());
-        userDTO.setCredentialsNonExpired(user.getCredentialsNonExpired());
-        userDTO.setAccountNonExpired(user.getAccountNonExpired());
-        userDTO.setAccountNonLocked(user.getAccountNonLocked());
-        userDTO.setRoles(user.getRoles() == null ? null : user.getRoles().stream()
-                .map(role01 -> role01.getRoleName())
-                .toList());
-        return userDTO;
-    }
-
-    private User mapToEntity(final UserDTO userDTO, final User user) {
-        user.setUserFirstName(userDTO.getUserFirstName());
-        user.setUserLastName(userDTO.getUserLastName());
-        user.setPassword(userDTO.getPassword());
-        user.setEmail(userDTO.getEmail());
-        user.setEnabled(userDTO.getEnabled());
-        user.setCredentialsNonExpired(userDTO.getCredentialsNonExpired());
-        user.setAccountNonExpired(userDTO.getAccountNonExpired());
-        user.setAccountNonLocked(userDTO.getAccountNonLocked());
-        final List<Role> roles = roleRepository.findAllById(
-                userDTO.getRoles() == null ? Collections.emptyList() : userDTO.getRoles());
-        if (roles.size() != (userDTO.getRoles() == null ? 0 : userDTO.getRoles().size())) {
-            throw new NotFoundException("one of roles not found");
+        // Only update specific fields
+        if (updateRequest.firstName() != null) {
+            existingUser.setUserFirstName(updateRequest.firstName());
         }
-        user.setRoles(roles.stream().collect(Collectors.toSet()));
-        return user;
+        if (updateRequest.lastName() != null) {
+            existingUser.setUserLastName(updateRequest.lastName());
+        }
+        if (updateRequest.email() != null) {
+            existingUser.setEmail(updateRequest.email());
+        }
+         User updateUser = userRepository.save(existingUser);
+
+        return updateUser;
+    }
+
+    public User updateUserStatus(String username, StatusUpdateRequest statusUpdate){
+        User existingUser = userRepository.findByUserName(username)
+                .orElseThrow(()-> new RuntimeException("User not found"));
+        existingUser.setEnabled(statusUpdate.enabled());
+        User updateUser = userRepository.save(existingUser);
+        return updateUser;
+    }
+
+
+    public void deleteById(final String userName) {
+       if(!userRepository.existsByUserName(userName)){
+           throw new UsernameNotFoundException("User not found.");
+       }
+       userRepository.deleteById(userName);
     }
 
     public boolean userNameExists(final String userName) {
@@ -181,7 +171,7 @@ public class UserService {
 
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        Page<UserDTO> userDTOPage = userRepository.findAll(pageable).map(user -> mapToDTO(user, new UserDTO()));
+        Page<UserDTO> userDTOPage = userRepository.findAll(pageable).map(user -> userMapper.mapToDTO(user, new UserDTO()));
         return userDTOPage;
     }
 
@@ -194,41 +184,7 @@ public class UserService {
         Pageable pageable = PageRequest.of(page, size, sort);
         Page<User> userPage = userRepository.searchUsers(searchTerm, pageable);
 
-        return userPage.map(user -> mapToDTO(user, new UserDTO()));
+        return userPage.map(user -> userMapper.mapToDTO(user, new UserDTO()));
     }
 
-
-    public static class TestFileStorageService {
-
-        @Value("${file.upload-dir}")
-        private  String uploadDir;
-
-        private Path uploadPath;
-
-        @PostConstruct
-        public void init() throws IOException {
-            uploadPath = Paths.get(uploadDir);
-            if(!Files.exists(uploadPath)){
-                Files.createDirectories(uploadPath);
-            }
-        }
-
-        public String saveFile(MultipartFile file) throws IOException{
-            if(file == null && file.isEmpty()){
-                throw new IllegalArgumentException("File is empty.");
-            }
-
-            String fileName = UUID.randomUUID()+ "-" + file.getOriginalFilename();
-            Path targetPath = uploadPath.resolve(fileName);
-            Files.copy(file.getInputStream(),targetPath, StandardCopyOption.REPLACE_EXISTING);
-
-            return targetPath.toString();
-
-        }
-
-        public void deleteFile(String fileName) throws IOException{
-            Files.deleteIfExists(uploadPath.resolve(fileName));
-        }
-
-    }
 }
