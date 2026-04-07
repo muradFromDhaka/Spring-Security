@@ -43,4 +43,5 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .map(role -> new SimpleGrantedAuthority( role.getRoleName()))
                 .collect(Collectors.toList());
     }
+
 }

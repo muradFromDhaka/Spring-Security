@@ -1,6 +1,7 @@
 package com.abc.SpringSecurityExample.service;
 
 
+import com.abc.SpringSecurityExample.DTOs.RegisterRequest;
 import com.abc.SpringSecurityExample.DTOs.StatusUpdateRequest;
 import com.abc.SpringSecurityExample.DTOs.UserDTO;
 import com.abc.SpringSecurityExample.DTOs.UserUpdateRequest;
@@ -107,10 +108,13 @@ public class UserService {
                 .orElseThrow(NotFoundException::new);
     }
 
-    public String create(final UserDTO userDTO) {
+    public String createUser(final RegisterRequest register) {
         final User user = new User();
-        userMapper.mapToEntity(userDTO, user);
-        user.setUserName(userDTO.getUserName());
+        user.setUserName(register.username());
+        user.setUserFirstName(register.firstName());
+        user.setUserLastName(register.lastName());
+        user.setPassword(passwordEncoder.encode(register.password()));
+        user.setEmail(register.email());
         return userRepository.save(user).getUserName();
     }
 
