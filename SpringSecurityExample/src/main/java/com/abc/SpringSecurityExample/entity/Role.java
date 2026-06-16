@@ -41,4 +41,10 @@ public class Role {
         this.lastUpdated = OffsetDateTime.now();
     }
 
+
+    public static void main(String[] args) {
+        String name = "murad";
+
+        System.out.println("name-----------"+name.hashCode());
+    }
 }

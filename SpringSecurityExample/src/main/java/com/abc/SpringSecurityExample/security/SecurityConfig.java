@@ -31,7 +31,7 @@ public class SecurityConfig {
     private CustomUserDetailsService userDetailsService;
 
     @Autowired
-    private AuthEntryPointJwt unauthorizedHandler;
+    private AuthEntryPointJwt authenticationEntryPoint;
 
     @Autowired
     private SimpleAccessDeniedHandler accessDeniedHandler;
@@ -55,9 +55,10 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint(unauthorizedHandler)   // Handle authentication errors
+                        .authenticationEntryPoint(authenticationEntryPoint)   // Handle authentication errors
                         .accessDeniedHandler(accessDeniedHandler)        // Handle authorization errors
                 )
+
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 

@@ -65,7 +65,7 @@ public class AuthService {
     public String initializeRoles() {
         String[] defaultRoles = {"USER", "ADMIN", "MODERATOR","VENDOR"};
         for (String roleName : defaultRoles) {
-            if (!roleRepository.existsById(roleName)) {
+            if (!roleRepository.existsByRoleNameIgnoreCase(roleName)) {
                 Role role = new Role();
                 role.setRoleName(roleName);
                 role.setRoleDescription(roleName + " Role");

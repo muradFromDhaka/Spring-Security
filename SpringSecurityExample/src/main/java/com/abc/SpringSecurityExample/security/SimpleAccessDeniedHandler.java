@@ -30,6 +30,7 @@ public class SimpleAccessDeniedHandler  implements AccessDeniedHandler {
         body.put("error", "Forbidden");
         body.put("message", "Access denied: " + accessDeniedException.getMessage());
         body.put("path", request.getServletPath());
+        body.put("method", request.getServletPath());
 
         final ObjectMapper mapper = new ObjectMapper();
         mapper.writeValue(response.getOutputStream(), body);

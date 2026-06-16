@@ -9,7 +9,6 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -19,7 +18,6 @@ import java.util.Date;
 import java.util.stream.Collectors;
 
 @Component
-@RequiredArgsConstructor
 public class JwtUtil {
 
     @Value("${app.jwt.secret}")
@@ -30,22 +28,21 @@ public class JwtUtil {
 
 
 //    private final VendorRepository vendorRepository;
-
-    private SecretKey key() {
-        return Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
-    }
+//
+//    private SecretKey key() {
+//        return Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
+//    }
 
     private Key getSigningKey() {
         return Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET_KEY));
     }
-
 
     public String generateToken(String username) {
         return Jwts.builder()
                 .setSubject(username)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
-                .signWith(getSigningKey(), SignatureAlgorithm.HS512)
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
 
@@ -80,7 +77,7 @@ public class JwtUtil {
                 .map(Role::getRoleName)
                 .collect(Collectors.toList()));
 
-        claims.put("userName", user.getUserName());
+//        claims.put("userName", user.getUserName());
         claims.put("email", user.getEmail());
 
         // ✅ Resolve VendorId from DB

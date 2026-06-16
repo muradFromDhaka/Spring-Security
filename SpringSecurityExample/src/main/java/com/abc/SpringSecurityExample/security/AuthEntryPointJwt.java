@@ -1,5 +1,6 @@
 package com.abc.SpringSecurityExample.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -9,7 +10,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.Date;
@@ -22,7 +22,9 @@ public class AuthEntryPointJwt implements AuthenticationEntryPoint {
     private static final Logger logger = LoggerFactory.getLogger(AuthEntryPointJwt.class);
 
     @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
+    public void commence(HttpServletRequest request,
+                         HttpServletResponse response,
+                         AuthenticationException authException)
             throws IOException, ServletException {
         logger.error("Unauthorized error: {}", authException.getMessage());
 
@@ -33,7 +35,7 @@ public class AuthEntryPointJwt implements AuthenticationEntryPoint {
         body.put("status", HttpServletResponse.SC_UNAUTHORIZED);
         body.put("timestamp", new Date());
         body.put("error", "Unauthorized");
-        body.put("message", getCustomMessage(authException, request));
+        body.put("message", getCustomMessage(request,authException));
         body.put("path", request.getServletPath());
         body.put("method", request.getMethod());
 
@@ -42,11 +44,12 @@ public class AuthEntryPointJwt implements AuthenticationEntryPoint {
     }
 
 
-    private String getCustomMessage(AuthenticationException authException, HttpServletRequest request) {
+    private String getCustomMessage(HttpServletRequest request,
+                                    AuthenticationException authException) {
         String message = authException.getMessage();
 
         // Check for specific JWT-related issues
-        if (message.contains("JWT") || message.contains("token")) {
+        if (message != null && (message.contains("JWT") || message.contains("token"))) {
             String authHeader = request.getHeader("Authorization");
             if (authHeader == null) {
                 return "Missing Authorization header";
